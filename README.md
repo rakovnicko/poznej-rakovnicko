@@ -1,8 +1,8 @@
-# Rakovnicko
+# Poznej Rakovnicko
 
 Neoficiální prototyp průvodce po Rakovníku a okolí. Na mapě je 41 zajímavých míst s fotkou a popisem v češtině a angličtině, u pěti míst je i zvukový výklad. Plánovač připraví okruh od místa, kde návštěvník právě je, pěšky nebo na kole a ve třech délkách. Když polohu nezná, začne u informačního centra.
 
-Aplikace: https://rakovnicko.github.io/
+Aplikace: https://poznejrakovnicko.danieljakubsky.cz/
 
 ## Zdroje a licence
 

@@ -1,4 +1,4 @@
-// Rakovnicko: mapa zajímavých míst a okruhy od místa, kde návštěvník právě je.
+// Poznej Rakovnicko: mapa zajímavých míst a okruhy od místa, kde návštěvník právě je.
 import { t, z, nastavJazyk, aktualniJazyk, delka, cas, stopaz, prelozStranku } from "./i18n.js";
 import { UROVNE, RYCHLOST, naplanuj, geometrie, usek } from "./planovac.js";
 import { rozbalSit, trasyOdPolohy } from "./sit.js";

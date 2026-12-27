@@ -71,7 +71,9 @@ h2[tabindex="-1"]:focus { outline: none; }
   color: var(--inkoust); text-decoration: none;
   font: 600 20px/1 var(--serif); letter-spacing: -0.01em;
 }
-.znak svg { width: 32px; height: 32px; flex: none; }
+.znak svg { width: 36px; height: 36px; flex: none; }
+.znak-nazev { display: grid; }
+.znak-nazev small { font-size: 13px; line-height: 1.1; font-weight: 500; letter-spacing: 0; color: var(--inkoust-2); }
 .lista-akce { display: flex; align-items: center; gap: 6px; }
 .lista-tl {
   border: 0; background: none; cursor: pointer;
@@ -418,6 +420,16 @@ html[data-panel="pul"] .vysledek { margin-top: 10px; }
   max-width: calc(100vw - 32px); width: max-content;
   background: var(--inkoust); color: var(--bila); padding: 10px 14px; border-radius: 11px;
   font-size: 14px; box-shadow: var(--stin);
+}
+
+/* Úzké telefony: lišta se vejde na jeden řádek */
+@media (max-width: 374px) {
+  .znak { gap: 7px; font-size: 17px; }
+  .znak svg { width: 32px; height: 32px; }
+  .znak-nazev small { font-size: 12px; }
+  .lista-tl { padding: 8px 5px; font-size: 13px; white-space: nowrap; }
+  .lista-akce { gap: 2px; }
+  .jazyky button { min-width: 32px; }
 }
 
 /* Počítač: panel vlevo */
