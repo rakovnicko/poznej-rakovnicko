@@ -238,6 +238,22 @@
    "zdroje": [
     "https://pamatkovykatalog.cz/"
    ],
+   "kdysi": {
+    "soubor": "dum-vysoka-81-1",
+    "jezdec": 44,
+    "w": 1174,
+    "h": 1195,
+    "obdobi": {
+     "cs": "přelom 19. a 20. století",
+     "en": "turn of the 19th and 20th century"
+    },
+    "stary": {
+     "autor": "z archivu Jiřího Petrboka"
+    },
+    "dnes": {
+     "autor": "zaslal Daniel Jakubský"
+    }
+   },
    "audio": {
     "cs": {
      "soubor": "media/audio/dum-vysoka-81.mp3",
