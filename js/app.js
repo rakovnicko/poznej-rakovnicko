@@ -1,6 +1,7 @@
-// Rakovnicko: mapa zajímavých míst a okruhy od informačního centra.
+// Rakovnicko: mapa zajímavých míst a okruhy od místa, kde návštěvník právě je.
 import { t, z, nastavJazyk, aktualniJazyk, delka, cas, stopaz, prelozStranku } from "./i18n.js";
 import { UROVNE, RYCHLOST, naplanuj, geometrie, usek } from "./planovac.js";
+import { rozbalSit, trasyOdPolohy } from "./sit.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -29,13 +30,17 @@ const stav = {
   okruh: null,
   krok: null,
   poloha: null,
+  presnost: Infinity,
   sledovani: null,
+  polohaVypnuta: false,
+  polohaZakazana: false,
 };
 
 let mapa;
 const znacky = new Map();
 let znackaJa = null;
 let znackaStart = null;
+let znackaOdkud = null;
 let znackaMesto = null;
 const panel = $("#panel");
 const audio = $("#audio");
@@ -85,7 +90,7 @@ async function spust() {
 
   // Kdo už polohu dřív povolil, uvidí vzdálenosti od sebe hned, bez dalšího klepnutí.
   navigator.permissions?.query({ name: "geolocation" })
-    .then((p) => { if (p.state === "granted" && stav.sledovani == null) prepniPolohu({ tise: true }); })
+    .then((p) => { if (p.state === "granted" && stav.sledovani == null) zapniPolohu({ tise: true }); })
     .catch(() => {});
 }
 
@@ -237,7 +242,8 @@ function rozmistiZnacky() {
   $("#mapa").classList.toggle("s-trasou", sTrasou);
   const kandidati = [];
   const pridej = (zn, id, priorita) => kandidati.push({ zn, p: mapa.project(zn.lnglat), priorita, id, naTrase: zn.obal.classList.contains("na-trase") });
-  if (!oddaleno || sTrasou) pridej(znackaStart, "start", 900);
+  const odPolohy = sTrasou && stav.okruh.odkud;
+  if (!oddaleno || sTrasou) pridej(znackaStart, "start", odPolohy ? 0 : 900);
   for (const [id, zn] of znacky) {
     if (oddaleno && zn.oblast === "mesto") continue;
     let priorita = zn.vaha * 10;
@@ -247,13 +253,13 @@ function rozmistiZnacky() {
     pridej(zn, id, priorita);
   }
   kandidati.sort((a, b) => b.priorita - a.priorita);
-  const volne = [];
+  const volne = odPolohy ? [{ p: mapa.project(odPolohy), naTrase: true }] : [];
   for (const k of kandidati) {
     const kolize = volne.some((u) => {
       const mez = u.naTrase && k.naTrase ? 23 : 31;
       return Math.abs(u.p.x - k.p.x) < mez && Math.abs(u.p.y - k.p.y) < mez;
     });
-    k.zn.obal.classList.toggle("tecka", kolize && k.id !== "start");
+    k.zn.obal.classList.toggle("tecka", kolize && (k.id !== "start" || Boolean(odPolohy)));
     if (!kolize) volne.push(k);
   }
 }
@@ -262,6 +268,7 @@ function aktualizujZnacky() {
   const trasa = trasaViditelna();
   const poradi = new Map();
   if (trasa) stav.okruh.ids.slice(1, -1).forEach((id, i) => poradi.set(id, i + 1));
+  ukazStartOkruhu(trasa ? stav.okruh.odkud : null);
   for (const [id, zn] of znacky) {
     const m = stav.podleId.get(id);
     const naTrase = poradi.has(id);
@@ -278,6 +285,22 @@ function aktualizujZnacky() {
     zn.obal.classList.toggle("vybrana", id === stav.vybrane);
   }
   rozmistiZnacky();
+}
+
+// Okruh od polohy má na mapě vlastní značku startu. Modrá tečka jde dál s návštěvníkem.
+function ukazStartOkruhu(odkud) {
+  znackaStart.obal.classList.toggle("ztlumena", Boolean(odkud));
+  if (!odkud) {
+    znackaOdkud?.remove();
+    znackaOdkud = null;
+  } else if (znackaOdkud) {
+    znackaOdkud.setLngLat(odkud);
+  } else {
+    const el = document.createElement("div");
+    el.className = "odkud";
+    el.innerHTML = '<svg aria-hidden="true"><use href="#i-vlajka"/></svg>';
+    znackaOdkud = pripevni(el, odkud);
+  }
 }
 
 function trasaViditelna() {
@@ -461,6 +484,11 @@ function zalozOvladani() {
     vykresliUrovne();
     spocitejOkruh();
   });
+  $(".uvod-okruhy").addEventListener("click", (e) => {
+    if (!e.target.closest('[data-akce="od-polohy"]')) return;
+    stav.polohaVypnuta = stav.polohaZakazana = false;
+    spocitejOkruh();
+  });
   $("#vysledek").addEventListener("click", (e) => {
     const b = e.target.closest("[data-akce], [data-id]");
     if (!b) return;
@@ -468,6 +496,9 @@ function zalozOvladani() {
       spocitejOkruh({ varianta: true });
     } else if (b.dataset.akce === "pruvodce") {
       spustPruvodce();
+    } else if (b.dataset.akce === "na-start") {
+      const [lon, lat] = stav.okruh.odkud;
+      letNa({ lon, lat, oblast: stav.rezim === "pesky" ? "mesto" : "okoli" });
     } else if (b.dataset.id) {
       otevriMisto(b.dataset.id);
     }
@@ -514,7 +545,7 @@ function obsluhaAkci(e) {
   else if (akce === "ukoncit") ukonciPruvodce();
 }
 
-function prepniZalozku(nazev) {
+function prepniZalozku(nazev, { preplanovat = true } = {}) {
   const predtim = stav.zalozka;
   stav.zalozka = nazev;
   for (const id of ["rakovnik", "mista", "okruhy"]) {
@@ -529,7 +560,7 @@ function prepniZalozku(nazev) {
     else if (predtim === "rakovnik" && panel.dataset.poloha === "cely") nastavPanel("pul");
   }
   if (nazev === "okruhy") {
-    if (!stav.okruh) spocitejOkruh();
+    if (!stav.okruh || (preplanovat && stav.krok == null && !startSedi())) spocitejOkruh();
     else ukazTrasuNaMape();
   } else {
     ukazTrasuNaMape();
@@ -604,8 +635,12 @@ function vykresliFiltry() {
 }
 
 function vzdalenostOdMe(m) {
-  if (!stav.poloha) return null;
-  const [lon, lat] = stav.poloha;
+  return stav.poloha ? vzdalenostMezi(stav.poloha, m) : null;
+}
+
+const metryMezi = (a, [lon, lat]) => vzdalenostMezi(a, { lon, lat });
+
+function vzdalenostMezi([lon, lat], m) {
   const r = Math.PI / 180;
   const x = (m.lon - lon) * r * Math.cos(((m.lat + lat) / 2) * r);
   const y = (m.lat - lat) * r;
@@ -1041,11 +1076,59 @@ function vykresliUrovne() {
       <b>${esc(t(u.nazev))}</b><span>${esc(z(u.popis))}</span></button>`).join("");
 }
 
-function vypocitej(seminko) {
-  const tr = stav.trasy[stav.rezim];
+function vypocitej(tr, seminko, navic = 0) {
   const u = UROVNE[stav.rezim].find((x) => x.id === stav.uroven);
   const vahy = tr.uzly.map((id, i) => (i === 0 ? 0 : stav.podleId.get(id)?.vaha ?? 1));
-  return naplanuj({ D: tr.d, vahy, min: u.min, max: u.max, maxZastavek: u.maxZastavek, seminko });
+  return naplanuj({ D: tr.d, vahy, min: u.min + navic, max: u.max + navic, maxZastavek: u.maxZastavek, seminko });
+}
+
+// Odkud se dá okruh začít: nejvýš tolik metrů od nejbližší cesty a od nejbližšího místa.
+// Pěší okruhy vedou jen po Rakovníku, okruhy na kole po celém Rakovnicku.
+const DOSAH = { pesky: { mimo: 400, misto: 3000 }, kolo: { mimo: 1500, misto: 25000 } };
+const MALO_ZASTAVEK = { pesky: 3, kolo: 2 };
+const CEKANI_NA_POLOHU = 8000;
+const POSUN_STARTU = 100;
+
+const site = {};
+function nactiSit(rezim) {
+  site[rezim] ??= fetch(`data/sit-${rezim}.json`)
+    .then((r) => { if (!r.ok) throw new Error(`sit-${rezim}: ${r.status}`); return r.json(); })
+    .then(rozbalSit)
+    .catch((chyba) => { delete site[rezim]; throw chyba; });
+  return site[rezim];
+}
+
+// Start okruhu: poloha návštěvníka, a když není známá nebo je moc daleko, informační centrum.
+async function najdiStart(rezim) {
+  const tr = stav.trasy[rezim];
+  const odCentra = (duvod) => ({ odkud: null, duvod, tr: { ...tr, usek: (a, b) => usek(tr.g, a, b) } });
+  const bod = await zjistiPolohu();
+  if (!bod) return odCentra("neznama");
+  if (!blizko()) return odCentra("daleko");
+  try {
+    const od = trasyOdPolohy(await nactiSit(rezim), bod, tr);
+    const nejbliz = Math.min(...od.d[0].slice(1));
+    if (od.mimo > DOSAH[rezim].mimo || nejbliz > DOSAH[rezim].misto) return odCentra("daleko");
+    return { odkud: bod, duvod: null, tr: od, nejbliz };
+  } catch (chyba) {
+    console.error(chyba);
+    return odCentra("sit");
+  }
+}
+
+// Platí naplánovaný okruh i pro místo, kde návštěvník stojí teď?
+function startSedi() {
+  const o = stav.okruh;
+  if (!stav.poloha) return stav.polohaVypnuta || stav.polohaZakazana;
+  if (!o.odkud) return o.duvod === "daleko" && metryMezi(o.poloha, stav.poloha) < POSUN_STARTU;
+  return metryMezi(o.odkud, stav.poloha) < POSUN_STARTU;
+}
+
+// Poloha přišla až po naplánování, nebo se výrazně zpřesnila: okruh se přepočítá, dokud ho nikdo nejde.
+function srovnejStartOkruhu() {
+  const o = stav.okruh;
+  if (!o || stav.krok != null || stav.zalozka !== "okruhy" || stav.pohled !== "hlavni") return;
+  if (o.duvod === "neznama" || (o.presnost > 100 && stav.presnost <= 100 && !startSedi())) spocitejOkruh();
 }
 
 // Podpis okruhu = množina zastávek bez ohledu na pořadí a směr.
@@ -1053,12 +1136,31 @@ const podpis = (v) => v.poradi.slice(1, -1).sort((a, b) => a - b).join(",");
 
 // Jiná varianta hledá okruh s jinými zastávkami, než jaké už uživatel viděl.
 // Když žádný další není, začne znovu od nejlepšího.
-function spocitejOkruh({ varianta = false } = {}) {
-  const tr = stav.trasy[stav.rezim];
+let behOkruhu = 0;
+async function spocitejOkruh({ varianta = false } = {}) {
+  const beh = ++behOkruhu;
+  const rezim = stav.rezim;
+  if (!stav.poloha && !stav.polohaVypnuta && !stav.polohaZakazana) {
+    stav.okruh = null;
+    $(".uvod-okruhy").textContent = t("okruhyUvod");
+    $("#vysledek").innerHTML = `<p class="prazdno" role="status">${esc(t("zjistujiPolohu"))}</p>`;
+    ukazTrasuNaMape();
+  }
+  const { tr, odkud, duvod, nejbliz = 0 } = await najdiStart(rezim);
+  // Mezitím mohl návštěvník změnit délku nebo způsob, nebo spustit průvodce.
+  if (beh !== behOkruhu || stav.krok != null) return;
+
+  // Kdo je od míst dál, tomu se cesta k prvnímu z nich a zpátky přičte k délce okruhu.
+  let navic = 0;
+  const zakladni = vypocitej(tr, 0);
+  if (odkud && (zakladni?.poradi.length ?? 2) - 2 < MALO_ZASTAVEK[rezim]) {
+    const delsi = vypocitej(tr, 0, 2 * nejbliz);
+    if (delsi && delsi.poradi.length > (zakladni?.poradi.length ?? 2)) navic = 2 * nejbliz;
+  }
   let v = null;
   if (varianta) {
     for (let i = 1; i <= 40 && !v; i++) {
-      const kandidat = vypocitej(stav.seminko + i);
+      const kandidat = vypocitej(tr, stav.seminko + i, navic);
       if (kandidat && !stav.videne.has(podpis(kandidat))) {
         v = kandidat;
         stav.seminko += i;
@@ -1068,7 +1170,7 @@ function spocitejOkruh({ varianta = false } = {}) {
   if (!v) {
     stav.videne.clear();
     stav.seminko = 0;
-    v = vypocitej(0);
+    v = vypocitej(tr, 0, navic);
   }
   if (v) stav.videne.add(podpis(v));
   if (!v) {
@@ -1080,13 +1182,19 @@ function spocitejOkruh({ varianta = false } = {}) {
   const ids = v.poradi.map((i) => tr.uzly[i]);
   const zastavky = ids.slice(1, -1);
   stav.okruh = {
-    rezim: stav.rezim,
+    rezim,
+    odkud,
+    duvod,
+    nejbliz: navic ? nejbliz : 0,
+    poloha: stav.poloha,
+    presnost: stav.presnost,
+    tr,
     poradi: v.poradi,
     ids,
     delka: v.delka,
     pohyb: v.delka / RYCHLOST[stav.rezim],
     prohlidky: zastavky.reduce((s, id) => s + (stav.podleId.get(id)?.zastavka ?? 5), 0),
-    souradnice: geometrie(v.poradi, tr.g),
+    souradnice: geometrie(v.poradi, tr.usek),
   };
   vykresliVysledek();
   ukazTrasuNaMape();
@@ -1095,28 +1203,41 @@ function spocitejOkruh({ varianta = false } = {}) {
 function vykresliVysledek() {
   const o = stav.okruh;
   if (!o) return;
-  const tr = stav.trasy[o.rezim];
+  const { tr } = o;
   const kolo = o.rezim === "kolo";
   const radky = o.ids.map((id, i) => {
     const posledni = i === o.ids.length - 1;
     const useky = i === 0 ? t("start") : `+ ${delka(tr.d[o.poradi[i - 1]][o.poradi[i]])}`;
     if (id === "start") {
-      return `<li><button class="zastavka" type="button" data-id="start"><span class="cislo start"><svg aria-hidden="true"><use href="#i-start"/></svg></span>
-        <span class="zastavka-nazev">${esc(posledni ? t("navratKInfocentru") : t("infocentrum"))}</span><span class="zastavka-usek">${esc(useky)}</span></button></li>`;
+      const nazev = o.odkud ? (posledni ? "navratNaStart" : "vasePoloha") : (posledni ? "navratKInfocentru" : "infocentrum");
+      return `<li><button class="zastavka" type="button" ${o.odkud ? 'data-akce="na-start"' : 'data-id="start"'}><span class="cislo start"><svg aria-hidden="true"><use href="#${o.odkud ? "i-vlajka" : "i-start"}"/></svg></span>
+        <span class="zastavka-nazev">${esc(t(nazev))}</span><span class="zastavka-usek">${esc(useky)}</span></button></li>`;
     }
     const m = stav.podleId.get(id);
     return `<li><button class="zastavka" type="button" data-id="${id}"><span class="cislo">${i}</span>
       <span class="zastavka-nazev">${esc(z(m.nazev))}</span><span class="zastavka-usek">${esc(useky)}</span></button></li>`;
   });
-  $("#hlaseni").textContent = `${delka(o.delka)}, ${t("zastavek", o.ids.length - 2)}. ${t("souhrnCasu", cas(o.pohyb), cas(o.pohyb + o.prohlidky), kolo)}`;
+  const poznamka = poznamkaKeStartu(o);
+  // Když okruh nezačíná u návštěvníka, stojí místo úvodu důvod, aby si texty neodporovaly.
+  if (o.duvod) $(".uvod-okruhy").innerHTML = `${esc(poznamka)}${o.duvod === "daleko" ? "" : ` <button class="odkaz-tl" type="button" data-akce="od-polohy">${esc(t("zacitUMe"))}</button>`}`;
+  else $(".uvod-okruhy").textContent = t("okruhyUvod");
+  $("#hlaseni").textContent = `${poznamka ? `${poznamka} ` : ""}${delka(o.delka)}, ${t("zastavek", o.ids.length - 2)}. ${t("souhrnCasu", cas(o.pohyb), cas(o.pohyb + o.prohlidky), kolo)}`;
   $("#vysledek").innerHTML = `
     <div class="souhrn"><span class="km">${esc(delka(o.delka))}</span>
       <span class="cas">${esc(t("souhrnCasu", cas(o.pohyb), cas(o.pohyb + o.prohlidky), kolo))}</span></div>
+    ${o.nejbliz ? `<p class="start-poznamka">${esc(poznamka)}</p>` : ""}
     <ol class="zastavky" aria-label="${esc(t("zastavek", o.ids.length - 2))}">${radky.join("")}</ol>
     <div class="akce-okruhu">
       <button class="tlacitko" type="button" data-akce="varianta">${esc(t("jinaVarianta"))}</button>
       <button class="tlacitko hlavni" type="button" data-akce="pruvodce">${esc(t("spustitPruvodce"))}</button>
     </div>`;
+}
+
+// Proč okruh nezačíná u návštěvníka, nebo proč je delší, než si vybral.
+function poznamkaKeStartu(o) {
+  if (o.duvod === "daleko") return t("startDaleko", delka(vzdalenostMezi(o.poloha, stav.data.start)), o.rezim === "kolo", o.rezim === "pesky" && vzdalenostMezi(o.poloha, stav.data.start) < 20000);
+  if (o.duvod) return t(o.duvod === "sit" ? "startBezSite" : stav.polohaVypnuta ? "startVypnuto" : stav.polohaZakazana ? "startZakazano" : "startNeznamy");
+  return o.nejbliz ? t("okruhDelsi", delka(o.nejbliz)) : "";
 }
 
 // Čáry kreslíme, až má mapa načtený styl (jinak to udělá událost load);
@@ -1155,27 +1276,27 @@ function ukonciPruvodce() {
   stav.krok = null;
   stav.vybrane = null;
   ukazPohled("hlavni");
-  prepniZalozku("okruhy");
+  prepniZalozku("okruhy", { preplanovat: false });
   if (audio.dataset.id && !audio.paused) audio.pause();
 }
 
 function vykresliPruvodce({ letet = true } = {}) {
   const o = stav.okruh;
-  const tr = stav.trasy[o.rezim];
+  const { tr } = o;
   const n = o.ids.length - 2;
   const k = stav.krok;
   const kolo = o.rezim === "kolo";
   const prubeh = Array.from({ length: n }, (_, i) => `<i class="${i + 1 < k ? "hotovo" : i + 1 === k ? "ted" : ""}"></i>`).join("");
   const a = o.poradi[k - 1], b = o.poradi[k];
   const vzdalenost = delka(tr.d[a][b]);
-  const cast = usek(tr.g, a, b);
+  const cast = tr.usek(a, b);
   mapa.getSource("usek")?.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: cast } });
 
   let obsah;
   if (k > n) {
     stav.vybrane = null;
     obsah = `<p class="konec">${esc(t("hotovo"))}</p>
-      <p class="poznamka">${esc(t("zpetKInfocentru", vzdalenost, kolo))}</p>
+      <p class="poznamka">${esc(t(o.odkud ? "zpetNaStart" : "zpetKInfocentru", vzdalenost, kolo))}</p>
       <div class="pruvodce-nav">
         <button class="tlacitko" type="button" data-akce="predchozi">${esc(t("predchozi"))}</button>
         <button class="tlacitko hlavni" type="button" data-akce="ukoncit">${esc(t("ukoncit"))}</button>
@@ -1185,7 +1306,7 @@ function vykresliPruvodce({ letet = true } = {}) {
     stav.vybrane = m.id;
     obsah = `<button class="pruvodce-karta" type="button" data-akce="detail" data-id="${m.id}">
         <img src="${nahledMista(m)}" alt="" width="96" height="96">
-        <span><span class="pruvodce-nazev">${esc(z(m.nazev))}</span><span class="pruvodce-usek">${esc(t("odPredchozi", vzdalenost, kolo, k === 1))}</span></span>
+        <span><span class="pruvodce-nazev">${esc(z(m.nazev))}</span><span class="pruvodce-usek">${esc(t("odPredchozi", vzdalenost, kolo, k > 1 ? null : o.odkud ? "start" : "infocentrum"))}</span></span>
       </button>
       ${prehravacHtml(m)}
       <p class="detail-text">${esc(z(m.text))}</p>
@@ -1223,6 +1344,7 @@ function vykresliInfo() {
     <h2 id="info-nazev" tabindex="-1">${esc(t("oAplikaciNadpis"))}</h2>
     <p>${esc(t("oAplikaciText"))}</p>
     <p>${esc(t("mapovaData"))} ${esc(t("zvukInfo"))}</p>
+    <p>${esc(t("polohaInfo"))}</p>
     <p>${esc(t("navstevyInfo"))}</p>
     <h3>${esc(t("autoriFotek"))}</h3>
     <ul>${fotky}</ul>
@@ -1231,24 +1353,42 @@ function vykresliInfo() {
 
 // ---------- poloha ----------
 
-function prepniPolohu({ tise = false } = {}) {
-  const tl = $("#poloha");
-  if (stav.sledovani != null) {
-    navigator.geolocation.clearWatch(stav.sledovani);
-    stav.sledovani = null;
-    stav.poloha = null;
-    znackaJa?.remove();
-    znackaJa = null;
-    tl.setAttribute("aria-pressed", "false");
+function prepniPolohu() {
+  if (stav.sledovani == null) {
+    stav.polohaVypnuta = false;
+    zapniPolohu();
+  } else {
+    stav.polohaVypnuta = true;
+    vypniPolohu();
     vykresliSeznam();
+  }
+}
+
+function vypniPolohu() {
+  if (stav.sledovani != null) navigator.geolocation.clearWatch(stav.sledovani);
+  stav.sledovani = null;
+  stav.poloha = null;
+  stav.presnost = Infinity;
+  znackaJa?.remove();
+  znackaJa = null;
+  $("#poloha").setAttribute("aria-pressed", "false");
+  oznamPolohu();
+}
+
+function zapniPolohu({ tise = false } = {}) {
+  if (!("geolocation" in navigator)) {
+    stav.polohaZakazana = true;
+    if (!tise) zprava(t("polohaNejde"));
+    oznamPolohu();
     return;
   }
-  if (!("geolocation" in navigator)) return zprava(t("polohaNejde"));
-  tl.setAttribute("aria-pressed", "true");
+  $("#poloha").setAttribute("aria-pressed", "true");
   let prvni = true;
   stav.sledovani = navigator.geolocation.watchPosition(
     (p) => {
       stav.poloha = [p.coords.longitude, p.coords.latitude];
+      stav.presnost = p.coords.accuracy;
+      stav.polohaZakazana = false;
       if (!znackaJa) {
         const el = document.createElement("div");
         el.className = "ja";
@@ -1258,19 +1398,44 @@ function prepniPolohu({ tise = false } = {}) {
       }
       if (prvni) {
         prvni = false;
-        if (tise) { /* poloha zapnutá sama při startu, mapa zůstane, kde je */ }
+        if (tise) { /* poloha zapnutá bez tlačítka, mapa zůstane, kde je */ }
         else if (blizko()) mapa.flyTo({ center: stav.poloha, zoom: Math.max(mapa.getZoom(), 15), padding: okraje(), duration: POHYB() ? 900 : 0 });
         else zprava(t("polohaDaleko"));
       }
       vykresliSeznam();
+      oznamPolohu();
+      srovnejStartOkruhu();
     },
-    () => {
-      tl.setAttribute("aria-pressed", "false");
-      stav.sledovani = null;
-      zprava(t("polohaNejde"));
+    (chyba) => {
+      // Krátký výpadek signálu nevadí, dokud známe poslední polohu.
+      if (stav.poloha && chyba.code !== chyba.PERMISSION_DENIED) return;
+      stav.polohaZakazana = chyba.code === chyba.PERMISSION_DENIED;
+      const seznamPodlePolohy = Boolean(stav.poloha);
+      vypniPolohu();
+      if (seznamPodlePolohy) vykresliSeznam();
+      if (!tise) zprava(t("polohaNejde"));
     },
     { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
   );
+}
+
+// Poloha pro plánování okruhu: známá hned, jinak se na ni chvíli počká. null = okruh začne u infocentra.
+// Když dorazí až potom, okruh přepočítá srovnejStartOkruhu.
+let cekajiciNaPolohu = [];
+function zjistiPolohu() {
+  if (stav.poloha) return Promise.resolve(stav.poloha);
+  if (stav.polohaVypnuta || stav.polohaZakazana) return Promise.resolve(null);
+  return new Promise((hotovo) => {
+    cekajiciNaPolohu.push(hotovo);
+    setTimeout(() => hotovo(stav.poloha), CEKANI_NA_POLOHU);
+    if (stav.sledovani == null) zapniPolohu({ tise: true });
+  });
+}
+
+function oznamPolohu() {
+  const komu = cekajiciNaPolohu;
+  cekajiciNaPolohu = [];
+  komu.forEach((hotovo) => hotovo(stav.poloha));
 }
 
 // ---------- jazyk a drobnosti ----------

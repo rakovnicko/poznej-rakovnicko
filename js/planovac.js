@@ -1,6 +1,6 @@
 // Plánovač okruhů. Data tras jsou předpočítaná (skripty/trasy.py):
 // {uzly: ["start", id…], d: matice metrů, t: matice sekund, g: {"i-j": zakódovaná čára}}.
-// Okruh začíná i končí v uzlu 0 (informační centrum). Hledáme pořadí míst, které má co
+// Okruh začíná i končí v uzlu 0: poloha návštěvníka (sit.js), jinak informační centrum. Hledáme pořadí míst, které má co
 // největší součet vah a délku v pásmu [min, max]: vkládání podle poměru váha / prodloužení,
 // po každém vložení 2-opt. Varianty vznikají náhodným rozkolísáním vah podle semínka.
 
@@ -108,10 +108,10 @@ export function naplanuj({ D, vahy, min, max, maxZastavek = Infinity, seminko = 
   return { poradi: trasa, delka };
 }
 
-// Dekódování lomené čáry (Google polyline, přesnost 5) na [lon, lat].
-export function dekoduj(retezec) {
+// Dekódování lomené čáry (Google polyline, přesnost 5) na [lon, lat], případně od zadaného bodu.
+export function dekoduj(retezec, od = [0, 0]) {
   const body = [];
-  let i = 0, lat = 0, lon = 0;
+  let i = 0, lat = Math.round(od[1] * 1e5), lon = Math.round(od[0] * 1e5);
   while (i < retezec.length) {
     for (const k of [0, 1]) {
       let posun = 0, vysledek = 0, b;
@@ -134,10 +134,11 @@ export function usek(G, a, b) {
   return a < b ? body : body.reverse();
 }
 
-export function geometrie(poradi, G) {
+// usekMezi(a, b) vrací čáru mezi dvěma uzly.
+export function geometrie(poradi, usekMezi) {
   const vse = [];
   for (let k = 0; k < poradi.length - 1; k++) {
-    const body = usek(G, poradi[k], poradi[k + 1]);
+    const body = usekMezi(poradi[k], poradi[k + 1]);
     vse.push(...(vse.length ? body.slice(1) : body));
   }
   return vse;

@@ -4,7 +4,7 @@
 // GitHub Pages posílá soubory s platností 10 minut. Kód a data se proto vždy ověřují
 // u serveru (cache: no-cache), jinak by se nová verze objevila až po té době.
 
-const VERZE = "rakovnicko-23";
+const VERZE = "rakovnicko-24";
 const APLIKACE = `${VERZE}-aplikace`;
 const MEDIA = `${VERZE}-media`;
 const MAPA = "rakovnicko-mapa";
@@ -17,11 +17,14 @@ const ZAKLAD = [
   "js/app.js",
   "js/i18n.js",
   "js/planovac.js",
+  "js/sit.js",
   "js/navstevy.js",
   "data/mista.json",
   "data/rakovnik.json",
   "data/trasy-pesky.json",
   "data/trasy-kolo.json",
+  "data/sit-pesky.json",
+  "data/sit-kolo.json",
   "lib/maplibre/maplibre-gl.js",
   "lib/maplibre/maplibre-gl.css",
   "fonts/literata-latin.woff2",

@@ -154,6 +154,11 @@ h2[tabindex="-1"]:focus { outline: none; }
 }
 .znacka-mesto svg { width: 28px; height: 28px; }
 .znacka-mesto span { color: var(--inkoust-2); font-weight: 500; }
+.odkud {
+  z-index: 3; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--kobalt); color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgb(24 32 46 / 0.35); pointer-events: none;
+}
+.odkud svg { width: 16px; height: 16px; fill: currentColor; }
 .ja {
   width: 18px; height: 18px; border-radius: 50%; background: var(--kobalt);
   border: 3px solid var(--bila); box-shadow: 0 0 0 6px rgb(37 70 168 / 0.18), 0 1px 4px rgb(0 0 0 / 0.3);
@@ -351,6 +356,8 @@ html[data-panel="pul"] .vysledek { margin-top: 10px; }
 .souhrn { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
 .souhrn .km { font: 600 36px/1 var(--serif); letter-spacing: -0.02em; }
 .souhrn .cas { font-size: 14px; color: var(--inkoust-2); }
+.uvod-okruhy .odkaz-tl { padding: 0 2px; font-size: inherit; }
+.start-poznamka { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--inkoust-2); }
 .zastavky { list-style: none; margin: 14px 0 0; padding: 0; }
 .zastavka {
   display: grid; grid-template-columns: 30px 1fr auto; gap: 11px; align-items: center;
