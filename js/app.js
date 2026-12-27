@@ -1343,6 +1343,7 @@ function vykresliInfo() {
     <button class="tlacitko" type="button" data-akce="zpet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>${esc(t("zpet"))}</button>
     <h2 id="info-nazev" tabindex="-1">${esc(t("oAplikaciNadpis"))}</h2>
     <p>${esc(t("oAplikaciText"))}</p>
+    <p>${esc(t("oAplikaciZdroje"))}</p>
     <p>${esc(t("mapovaData"))} ${esc(t("zvukInfo"))}</p>
     <p>${esc(t("polohaInfo"))}</p>
     <p>${esc(t("navstevyInfo"))}</p>
