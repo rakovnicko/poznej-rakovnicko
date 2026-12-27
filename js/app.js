@@ -776,7 +776,7 @@ function vykresliStart(m) {
       ${m.kdysi ? `<p class="zdroj">${kreditySrovnani(m.kdysi)}</p>` : f ? `<p class="zdroj">${esc(t("foto"))}: ${kreditFotky(f)}.</p>` : ""}
     </div>
   </article>`;
-  if (m.kdysi) zalozSrovnani($("#pohled-detail .srovnani"));
+  if (m.kdysi) zalozSrovnani($("#pohled-detail .srovnani"), m.kdysi.jezdec);
   aktualizujPrehravac();
 }
 
@@ -805,7 +805,7 @@ function vykresliDetail(m) {
       <p class="zdroj">${m.kdysi ? kreditySrovnani(m.kdysi) : `${esc(t("foto"))}: ${kreditFotky(f)}.`}${zdroje ? ` ${esc(t("zdroje"))}: ${zdroje}.` : ""}</p>
     </div>
   </article>`;
-  if (m.kdysi) zalozSrovnani($("#pohled-detail .srovnani"));
+  if (m.kdysi) zalozSrovnani($("#pohled-detail .srovnani"), m.kdysi.jezdec);
   aktualizujPrehravac();
 }
 
@@ -844,11 +844,11 @@ function srovnaniHtml(m) {
   const pomer = k.w / k.h;
   const nazev = esc(z(m.nazev));
   return `<figure class="srovnani-obal">
-    <div class="detail-foto srovnani" style="--ar:${pomer.toFixed(4)};--p:50%">
+    <div class="detail-foto srovnani" style="--ar:${pomer.toFixed(4)};--p:${k.jezdec ?? 50}%">
       <img class="sr-dnes" src="media/kdysi/${k.soubor}-dnes.webp" alt="${nazev}, ${esc(t("dnes").toLowerCase())}" decoding="async" draggable="false">
       <img class="sr-kdysi" src="media/kdysi/${k.soubor}-kdysi.webp" alt="${nazev}, ${esc(z(k.obdobi))}" decoding="async" draggable="false">
       <div class="sr-cara" aria-hidden="true"></div>
-      <div class="sr-jezdec" role="slider" tabindex="0" aria-label="${esc(t("srovnani"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="${esc(t("srovnaniHodnota", 50))}">
+      <div class="sr-jezdec" role="slider" tabindex="0" aria-label="${esc(t("srovnani"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.jezdec ?? 50}" aria-valuetext="${esc(t("srovnaniHodnota", k.jezdec ?? 50))}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>
       </div>
       ${zpetHtml()}
@@ -857,11 +857,11 @@ function srovnaniHtml(m) {
   </figure>`;
 }
 
-function zalozSrovnani(sr) {
+function zalozSrovnani(sr, vychozi = 50) {
   if (!sr) return;
   const jezdec = sr.querySelector(".sr-jezdec");
   const klidne = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let p = 50, animace = 0, tah = null;
+  let p = vychozi, animace = 0, tah = null;
   const nastav = (v) => {
     p = Math.max(0, Math.min(100, v));
     sr.style.setProperty("--p", `${p}%`);
@@ -914,7 +914,7 @@ function zalozSrovnani(sr) {
     cancelAnimationFrame(animace);
     nastav(cil);
   });
-  nastav(50);
+  nastav(vychozi);
 }
 
 // Zpět vede na seznam míst (z průvodce okruhem zpět do průvodce, z textu o Rakovníku zpět k textu), ne na předchozí místo.
