@@ -626,7 +626,7 @@
     "en": "Prague Gate"
    },
    "text": {
-    "cs": "Pražskou branou v letech 1516 až 1517 začala stavba kamenných hradeb. Brána je k hlavní římse vysoká 12,3 metru a zdi má silné až 1,6 metru. Z původních čtyř městských bran zůstala jen ona a Vysoká brána, Svatojilská a Lubenská zanikly. Uvnitř je expozice o Sboru rakovnických ostrostřelců s replikou střelnice, kde si můžete zastřílet na terč. Platí sem vstupenka do Muzea T. G. M.",
+    "cs": "Pražskou branou v letech 1516 až 1517 začala stavba kamenných hradeb. Brána je k hlavní římse vysoká 12,3 metru a zdi má silné až 1,6 metru. Z původních čtyř městských bran zůstala jen ona a Vysoká brána. Svatojilská a Lubenská zanikly. Uvnitř je expozice o Sboru rakovnických ostrostřelců s replikou střelnice, kde si můžete zastřílet na terč. Platí sem vstupenka do Muzea T. G. M.",
     "en": "Building the Prague Gate in 1516 and 1517 was the first step towards the town's stone walls. The gate is 12.3 metres high to the main cornice, with walls up to 1.6 metres thick. Of Rakovník's four original gates, only this one and the High Gate survive; the St Giles and Lubná gates are gone. Inside is an exhibition about the Rakovník Marksmen's Corps with a replica shooting range where you can try your aim. The T. G. M. Museum ticket is valid here."
    },
    "foto": {
@@ -2448,6 +2448,22 @@
    "zdroje": [
     "https://cs.wikipedia.org/wiki/Masarykova_obchodní_a_zemědělská_akademie_Rakovník"
    ],
+   "kdysi": {
+    "soubor": "obchodni-akademie-1",
+    "jezdec": 36,
+    "w": 1200,
+    "h": 705,
+    "obdobi": {
+     "cs": "kolem roku 1930, krátce po otevření (odhad)",
+     "en": "around 1930, shortly after the opening (estimate)"
+    },
+    "stary": {
+     "autor": "zaslal Daniel Jakubský"
+    },
+    "dnes": {
+     "autor": "zaslal Daniel Jakubský"
+    }
+   },
    "audio": {
     "cs": {
      "soubor": "media/audio/obchodni-akademie.mp3",
@@ -2487,6 +2503,22 @@
     "https://pamatkovykatalog.cz/sporitelna-14528522",
     "https://www.infocentrum-rakovnik.cz/mesto-rakovnik/rakovnicka-11/namesti/"
    ],
+   "kdysi": {
+    "soubor": "sporitelna-1",
+    "jezdec": 43,
+    "w": 1200,
+    "h": 1425,
+    "obdobi": {
+     "cs": "30. léta 20. století (odhad)",
+     "en": "1930s (estimate)"
+    },
+    "stary": {
+     "autor": "z archivu Jiřího Petrboka"
+    },
+    "dnes": {
+     "autor": "zaslal Daniel Jakubský"
+    }
+   },
    "audio": {
     "cs": {
      "soubor": "media/audio/sporitelna.mp3",
