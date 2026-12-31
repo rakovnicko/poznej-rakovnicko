@@ -95,12 +95,12 @@ summary { cursor: pointer; }
     <details class="karta"><summary>Čísla v tabulce</summary><div class="tabulka" id="tabulka"></div></details>
   </div>
   <section class="karta" id="novinky" hidden>
-    <div class="hlava"><h2>Novinky v aplikaci Rakovník v čase</h2><a href="https://rakovnicko.github.io/Rakovnik-v-case/">Otevřít aplikaci</a></div>
+    <div class="hlava"><h2>Novinky v aplikaci Rakovník v čase</h2><a href="https://rakovnikvcase.cz/uvod">Otevřít aplikaci</a></div>
     <div id="novinky-nove"></div>
     <details><summary>Starší novinky</summary><div id="novinky-starsi"></div></details>
   </section>
   <button type="button" class="tl" id="nepocitat"></button>
-  <p class="pozn">Rakovník v čase má vlastní nastavení: <a href="https://rakovnicko.github.io/Rakovnik-v-case/?nepocitat=1">nepočítat toto zařízení</a>, <a href="https://rakovnicko.github.io/Rakovnik-v-case/?nepocitat=0">zase počítat</a>.</p>
+  <p class="pozn">Rakovník v čase má vlastní nastavení: <a href="https://rakovnikvcase.cz/uvod?nepocitat=1">nepočítat toto zařízení</a>, <a href="https://rakovnikvcase.cz/uvod?nepocitat=0">zase počítat</a>.</p>
   <p class="pozn">Osm ozdob má vlastní nastavení: <a href="https://looby00.github.io/osm-ozdob/?nepocitat=1">nepočítat toto zařízení</a>, <a href="https://looby00.github.io/osm-ozdob/?nepocitat=0">zase počítat</a>.</p>
   <p class="pozn">Návštěva je otevření aplikace. Návrat po více než 30 minutách se počítá jako nová. Časy jsou v pražském čase.</p>
 </main>
@@ -273,7 +273,7 @@ let novinky = [];
 const ukazNovinky = () => { $("#novinky").hidden = !novinky.length || !["vse", "rakovnik-v-case"].includes(stav.aplikace); };
 async function nactiNovinky() {
   try {
-    novinky = await (await fetch("https://rakovnicko.github.io/Rakovnik-v-case/novinky.json", { cache: "no-cache" })).json();
+    novinky = await (await fetch("https://rakovnikvcase.cz/novinky.json", { cache: "no-cache" })).json();
     const polozka = (n) => el("article", { class: "novinka" }, el("h3", {}, n.nazev),
       el("time", { datetime: n.dne }, popis(n.dne, { day: "numeric", month: "long", year: "numeric" }) + (n.cas ? `, ${n.cas}` : "")),
       el("ul", {}, ...n.body.map((b) => el("li", {}, b))));
