@@ -1060,6 +1060,22 @@
     "https://www.infocentrum-rakovnik.cz/mesto-a-okoli/mesto-rakovnik/rakovnicka-11/rabasova-galerie/",
     "https://www.infocentrum-rakovnik.cz/mesto-a-okoli/mesto-rakovnik/pamatky-1/"
    ],
+   "kdysi": {
+    "soubor": "rabasova-galerie-1",
+    "jezdec": 40,
+    "w": 1200,
+    "h": 649,
+    "obdobi": {
+     "cs": "70. až 80. léta 20. století (odhad), pohlednice",
+     "en": "1970s–1980s (estimate), postcard"
+    },
+    "stary": {
+     "autor": "zaslal Daniel Jakubský"
+    },
+    "dnes": {
+     "autor": "zaslal Daniel Jakubský"
+    }
+   },
    "audio": {
     "cs": {
      "soubor": "media/audio/rabasova-galerie.mp3",
@@ -2527,6 +2543,47 @@
     "en": {
      "soubor": "media/audio/en/sporitelna.mp3",
      "delka": 70
+    }
+   }
+  },
+  {
+   "id": "okresni-soud",
+   "oblast": "mesto",
+   "kat": "pamatky",
+   "lat": 50.10574,
+   "lon": 13.72467,
+   "vaha": 1,
+   "poradi": 35,
+   "zastavka": 3,
+   "nazev": {
+    "cs": "Okresní soud",
+    "en": "District Court"
+   },
+   "text": {
+    "cs": "Mohutná dvoupatrová budova uzavírá Sixtovo náměstí ze západu. Vznikla v roce 1840 v pozdně klasicistním slohu a sídlily v ní státní úřady a šatlava. Letopočet MDCCCXL a jméno císaře Ferdinanda I. nesl latinský nápis pod trojúhelníkovým štítem, který je vidět na staré fotografii. Ve druhé polovině 20. století prošla budova tvrdou přestavbou. Zmizelo při ní kvádrové orámování oken i bosované nároží. Dnes tu sídlí okresní soud.",
+    "en": "This massive three-storey building closes off the west side of Sixtovo Square. It was built in 1840 in the late Neoclassical style and housed state offices and a jail. The Latin inscription below the triangular gable, visible in the old photograph, gave the year as MDCCCXL and named Emperor Ferdinand I. In the second half of the 20th century the building was drastically altered, losing the stone-block surrounds of its windows and the rusticated corners. Today it is home to the district court."
+   },
+   "foto": {
+    "soubor": "okresni-soud",
+    "autor": "Google Street View"
+   },
+   "zdroje": [
+    "https://rakovnicky.denik.cz/zpravy-region/pohlednice-z-minulosti-jak-se-menilo-sixtovo-namesti/"
+   ],
+   "kdysi": {
+    "soubor": "okresni-soud-1",
+    "jezdec": 50,
+    "w": 1200,
+    "h": 815,
+    "obdobi": {
+     "cs": "kolem roku 1900 (odhad)",
+     "en": "around 1900 (estimate)"
+    },
+    "stary": {
+     "autor": "zaslal Daniel Jakubský"
+    },
+    "dnes": {
+     "autor": "Google Street View"
     }
    }
   }
