@@ -854,7 +854,8 @@
     }
    },
    "kdysi": {
-    "soubor": "vysoka-brana-4",
+    "soubor": "vysoka-brana-9",
+    "jezdec": 53,
     "w": 900,
     "h": 1505,
     "obdobi": {
@@ -865,10 +866,8 @@
      "autor": "z archivu Jiřího Petrboka"
     },
     "dnes": {
-     "autor": "Milan Zahn",
-     "licence": "CC BY-SA 3.0",
-     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-     "zdroj": "https://commons.wikimedia.org/wiki/File:Vysok%C3%A1_br%C3%A1na_01.JPG"
+     "autor": "Google Street View",
+     "rok": "2026"
     }
    }
   },
@@ -1002,7 +1001,8 @@
     "https://cs.wikipedia.org/wiki/Seznam_kulturních_památek_v_Rakovníku"
    ],
    "kdysi": {
-    "soubor": "ceska-chalupa-7",
+    "soubor": "ceska-chalupa-9",
+    "jezdec": 57,
     "w": 760,
     "h": 745,
     "obdobi": {
@@ -1013,11 +1013,11 @@
      "autor": "z archivu Jiřího Petrboka"
     },
     "dnes": {
-     "autor": "ŠJů",
-     "rok": "2021",
-     "zdroj": "https://commons.wikimedia.org/wiki/File:Rakovn%C3%ADk,_U_Hlubok%C3%A9_studny_%C4%8Dp._133,_%C4%8Cesk%C3%A1_chalupa.jpg",
-     "licence": "CC BY 4.0",
-     "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+     "autor": "Hedvika Šimková",
+     "rok": "2022",
+     "zdroj": "https://commons.wikimedia.org/wiki/File:U_Hlubok%C3%A9_studny_133_Rakovn%C3%ADk.jpg",
+     "licence": "CC BY-SA 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
     }
    },
    "adresa": null,
